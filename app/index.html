@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a1b1e">
+<title>Umidade do Solo</title>
+<style>
+[hidden]{display:none!important}
+/* Mesmo padrão do painel do PC (ISA-101): fundo neutro, cor só para estado, azul só para ação. */
+@font-face{font-family:"IBM Plex Sans";font-weight:400;font-display:swap;src:url(fontes/plex-sans-400.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:500;font-display:swap;src:url(fontes/plex-sans-500.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:600 700;font-display:swap;src:url(fontes/plex-sans-600.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-weight:400;font-display:swap;src:url(fontes/plex-mono-400.woff2) format("woff2")}
+:root{color-scheme:dark;
+ --plano:#111214;--sup:#1a1b1e;--sup2:#212226;--sup3:#2a2c30;
+ --t1:#e6e7e9;--t2:#b0b3b9;--t3:#7f838b;--grade:#26282c;--eixo:#3a3d42;--borda:rgba(255,255,255,.08);
+ --acento:#2f7bd0;--acento-txt:#6aa5e6;--serie:#4a8fd8;--aviso-txt:#f0b429;--erro-txt:#f07070;
+ --ok:#1f9d3a;--aviso:#e6a117;--erro:#d0393b;--raio:6px;--raio-p:4px;
+ --sans:"IBM Plex Sans",system-ui,"Segoe UI",Roboto,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+:root[data-tema="claro"]{color-scheme:light;
+ --plano:#e9ebee;--sup:#ffffff;--sup2:#f3f4f6;--sup3:#e2e5e9;
+ --t1:#15171a;--t2:#454a52;--t3:#686e77;--grade:#e6e8eb;--eixo:#c5c9cf;--borda:rgba(16,24,40,.12);
+ --acento:#1f66b3;--acento-txt:#1a5596;--serie:#1f66b3;--aviso-txt:#8a5a00;--erro-txt:#b02a2a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--plano);color:var(--t1);font:15px/1.45 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+h1,h2,p{margin:0}
+:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+/* topo fixo + abas */
+.topo{position:sticky;top:0;z-index:5;background:var(--sup);border-bottom:1px solid var(--borda);padding-top:env(safe-area-inset-top)}
+.barra-topo{display:flex;align-items:center;gap:10px;padding:10px 16px;min-height:56px}
+.marca{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.marca i{width:8px;height:22px;border-radius:2px;background:var(--acento);flex:none}
+.marca div{min-width:0}
+.marca b{display:block;font-weight:600;font-size:15px;white-space:nowrap}
+.marca small{display:block;color:var(--t3);font:11.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pilula{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:var(--raio-p);border:1px solid var(--borda);background:var(--sup2);font-size:12.5px;white-space:nowrap}
+.ponto{width:8px;height:8px;border-radius:50%;background:var(--t3);flex:none}
+.ponto.ok{background:var(--ok)}.ponto.aviso{background:var(--aviso)}.ponto.erro{background:var(--erro)}
+.tema{background:none;border:1px solid var(--borda);border-radius:var(--raio-p);width:34px;height:32px;color:var(--t2)}
+.abas{display:flex;overflow-x:auto;scrollbar-width:none}
+.abas::-webkit-scrollbar{display:none}
+.abas button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:10px 8px 9px;color:var(--t2);font-weight:500;font-size:14px;white-space:nowrap;min-height:44px}
+.abas button[aria-selected="true"]{color:var(--t1);border-bottom-color:var(--acento)}
+main{padding:12px 16px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+/* blocos */
+.c{background:var(--sup);border:1px solid var(--borda);border-radius:var(--raio);padding:14px 16px;margin-bottom:12px}
+.c>h2{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}
+.c>h2 small{font-weight:400;text-transform:none;letter-spacing:0;font-size:11px}
+.faixa{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:var(--raio);background:var(--sup);border:1px solid var(--borda);border-left:4px solid var(--t3);margin-bottom:12px}
+.faixa.erro{border-left-color:var(--erro)}.faixa.aviso{border-left-color:var(--aviso)}.faixa.info{border-left-color:var(--acento)}.faixa.ok{border-left-color:var(--ok)}
+.faixa>div{flex:1;min-width:0}.faixa strong{display:block;font-weight:600}.faixa span{color:var(--t2);font-size:14px}
+.selo{flex:none;width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--t3)}
+.selo.ok{background:var(--ok)}.selo.aviso{background:var(--aviso);color:#111}.selo.erro{background:var(--erro)}.selo.info{background:var(--acento)}
+.fechar{background:none;border:0;color:var(--t3);padding:2px 6px;font-size:16px}
+.hero{font-size:56px;font-weight:600;line-height:1;letter-spacing:-.02em}
+.hero small{font-size:20px;color:var(--t2);font-weight:500;margin-left:4px}
+.medidor{height:8px;border-radius:2px;background:var(--sup3);overflow:hidden;margin:14px 0 6px}
+.medidor i{display:block;height:100%;background:var(--serie);transition:width .4s}
+.escala{display:flex;justify-content:space-between;color:var(--t3);font-size:12px}
+.duplo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.duplo .c{margin:0}
+.valor{font-size:26px;font-weight:600;line-height:1.1}
+.valor small{font-size:13px;color:var(--t2);font-weight:500;margin-left:3px}
+.linhas{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0}
+.linhas dt{color:var(--t3)}
+.linhas dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.mono{font-family:var(--mono);font-size:13px}
+.nota{color:var(--t3);font-size:12.5px;line-height:1.4}
+.velho{opacity:.45}
+.spark{width:100%;height:90px;display:block;margin-top:6px}
+.pend{color:var(--aviso-txt);font-weight:500}
+/* controles: alvo de toque >= 44 px */
+.btn{background:var(--sup2);border:1px solid var(--eixo);border-radius:var(--raio-p);padding:10px 14px;font-weight:500;min-height:44px;color:var(--t1)}
+.btn:active:not(:disabled){background:var(--sup3)}
+.btn:disabled{opacity:.45}
+.btn.pri{background:var(--acento);border-color:transparent;color:#fff}
+.btn.largo{width:100%}
+.acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.acoes.um{grid-template-columns:1fr}
+.campo{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--t2);margin-top:10px}
+.campo input{width:100%;min-height:44px;padding:8px 12px;background:var(--sup2);border:1px solid var(--eixo);border-radius:var(--raio-p);font-size:16px;color:var(--t1)}
+.olho{display:flex;gap:6px}.olho input{flex:1;min-width:0}.olho .btn{flex:none;padding:0 12px}
+.resultado{margin-top:12px;padding:10px 12px;border-radius:var(--raio-p);background:var(--sup2);border:1px solid var(--borda);display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.console{background:var(--sup2);border:1px solid var(--borda);border-radius:var(--raio-p);padding:9px 10px;font:12px/1.5 var(--mono);height:52vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.console .tx{color:var(--acento-txt)}.console .m{color:var(--t3)}.console .er{color:var(--erro-txt)}
+.linha-cmd{display:flex;gap:8px;margin-top:10px}
+.linha-cmd input{flex:1;min-width:0;min-height:44px;padding:8px 10px;background:var(--sup2);border:1px solid var(--eixo);border-radius:var(--raio-p);font:15px var(--mono);color:var(--t1)}
+.inicio{text-align:center;padding:28px 8px}
+.inicio p{color:var(--t2);margin:10px 0 18px}
+dialog{background:var(--sup);color:var(--t1);border:1px solid var(--borda);border-radius:var(--raio);padding:18px;width:calc(100% - 32px);max-width:420px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{margin:0 0 8px;font-size:17px;font-weight:600}
+dialog p{color:var(--t2)}
+.dlg-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="barra-topo">
+    <div class="marca"><i aria-hidden="true"></i><div><b>Umidade do Solo</b><small id="subId">não conectado</small></div></div>
+    <span class="pilula" role="status"><span class="ponto" id="pPonto"></span><span id="pTxt">Desconectado</span></span>
+    <button class="tema" id="bTema" aria-label="Alternar tema claro/escuro">◐</button>
+  </div>
+  <nav class="abas" role="tablist" aria-label="Seções">
+    <button role="tab" data-aba="leitura" aria-selected="true">Leitura</button>
+    <button role="tab" data-aba="cal" aria-selected="false">Calibração</button>
+    <button role="tab" data-aba="manut" aria-selected="false">Atualização</button>
+    <button role="tab" data-aba="diag" aria-selected="false">Console</button>
+  </nav>
+</header>
+
+<main>
+  <div class="faixa" id="aviso" role="alert" hidden><span class="selo" id="avisoSelo">!</span><div><strong id="avisoTit"></strong><span id="avisoTxt"></span></div><button class="fechar" id="avisoX" aria-label="Fechar aviso">✕</button></div>
+
+  <!-- sem conexão -->
+  <section id="desconectado">
+    <div class="c inicio">
+      <h2 style="font-size:18px;font-weight:600">Conectar ao sensor</h2>
+      <p id="dicaInicio">Ligue a placa e toque em Conectar. Ela aparece como <b>SoloUmidade</b>.</p>
+      <button class="btn pri largo" id="bConectar">Conectar por Bluetooth</button>
+    </div>
+  </section>
+
+  <!-- ===== LEITURA ===== -->
+  <section id="aba-leitura" data-requer hidden>
+    <div class="c"><h2>Umidade do solo <small id="idade"></small></h2>
+      <div class="hero" id="vUmid">—<small>%</small></div>
+      <div class="medidor"><i id="mUmid" style="width:0"></i></div>
+      <div class="escala"><span>seco 0 %</span><span>saturado 100 %</span></div>
+    </div>
+    <div class="duplo">
+      <div class="c"><h2>Frequência</h2><div class="valor" id="vFreq">—<small>Hz</small></div></div>
+      <div class="c"><h2>Medição</h2><div class="valor" id="vEstado" style="font-size:20px">—</div></div>
+    </div>
+    <div class="c" style="margin-top:12px"><h2>Últimas leituras <small id="legSpark"></small></h2>
+      <svg class="spark" id="spark" viewBox="0 0 300 90" preserveAspectRatio="none" aria-label="Tendência da umidade"></svg>
+    </div>
+    <div class="c"><h2>Estatísticas</h2>
+      <dl class="linhas"><dt>Mínima</dt><dd id="vMin">—</dd><dt>Máxima</dt><dd id="vMax">—</dd><dt>Média</dt><dd id="vMed">—</dd><dt>Amostras</dt><dd id="vN">—</dd></dl>
+      <div class="acoes"><button class="btn" id="bMedir">Parar medição</button><button class="btn" id="bZerar">Zerar</button></div>
+    </div>
+  </section>
+
+  <!-- ===== CALIBRAÇÃO ===== -->
+  <section id="aba-cal" data-requer hidden>
+    <div class="c"><h2>Pontos de calibração <small id="calPend"></small></h2>
+      <dl class="linhas">
+        <dt>Úmido (100 %)</dt><dd id="cW">—</dd>
+        <dt>Seco (0 %)</dt><dd id="cD">—</dd>
+        <dt>Leitura agora</dt><dd id="cAgora">—</dd>
+        <dt>Gate</dt><dd id="cGate">—</dd>
+      </dl>
+      <p class="nota" style="margin-top:10px">Com o sensor no solo e a leitura estável, capture o ponto correspondente.</p>
+      <div class="acoes"><button class="btn" id="bCapW">Capturar úmido</button><button class="btn" id="bCapD">Capturar seco</button></div>
+    </div>
+    <div class="c"><h2>Ajuste manual</h2>
+      <div class="duplo" style="gap:10px">
+        <label class="campo" style="margin:0">Úmido (Hz)<input id="iW" type="number" inputmode="decimal" step="0.01"></label>
+        <label class="campo" style="margin:0">Seco (Hz)<input id="iD" type="number" inputmode="decimal" step="0.01"></label>
+      </div>
+      <label class="campo">Gate (ms, 10 a 5000)<input id="iGate" type="number" inputmode="numeric" step="10"></label>
+      <div class="acoes"><button class="btn" id="bAplCal">Aplicar calibração</button><button class="btn" id="bAplGate">Aplicar gate</button></div>
+    </div>
+    <div class="c"><h2>Gravar na placa</h2>
+      <p class="nota" id="calEstado">—</p>
+      <div class="acoes"><button class="btn pri" id="bSalvar">Salvar</button><button class="btn" id="bCarregar">Recarregar</button></div>
+    </div>
+  </section>
+
+  <!-- ===== ATUALIZAÇÃO ===== -->
+  <section id="aba-manut" data-requer hidden>
+    <div class="c"><h2>Firmware</h2>
+      <dl class="linhas"><dt>Versão</dt><dd id="fVer">—</dd><dt>Partição</dt><dd id="fPart" class="mono">—</dd></dl>
+    </div>
+    <div class="c"><h2>Wi-Fi <small>só liga para atualizar</small></h2>
+      <dl class="linhas"><dt>SSID gravado</dt><dd id="wSsid">—</dd><dt>Senha</dt><dd id="wSenha">—</dd><dt>Último teste</dt><dd id="wTeste">—</dd></dl>
+      <label class="campo">SSID<input id="iSsid" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="campo">Senha<span class="olho"><input id="iSenha" type="password" maxlength="63" autocomplete="new-password"><button class="btn" id="bOlho" type="button" aria-label="Mostrar senha">👁</button></span></label>
+      <div class="acoes"><button class="btn" id="bWifi">Gravar rede</button><button class="btn" id="bWifiTeste">Testar</button></div>
+    </div>
+    <div class="c"><h2>Atualização pela internet</h2>
+      <label class="campo" style="margin-top:0">Endereço (pasta raw do GitHub)<input id="iUrl" inputmode="url" autocapitalize="off" spellcheck="false"></label>
+      <div class="acoes um"><button class="btn" id="bUrl">Gravar endereço</button></div>
+      <div class="resultado" id="otaRes" hidden><span class="selo" id="otaSelo">i</span><div id="otaTxt"></div></div>
+      <div class="acoes"><button class="btn" id="bOtaCons">Procurar versão</button><button class="btn pri" id="bOtaAtu" disabled>Atualizar</button></div>
+      <p class="nota" style="margin-top:10px">Para atualizar, a placa desliga o Bluetooth e reinicia no fim. Esta página tenta reconectar sozinha.</p>
+    </div>
+  </section>
+
+  <!-- ===== CONSOLE ===== -->
+  <section id="aba-diag" data-requer hidden>
+    <div class="c"><h2>Console <small>respostas da placa</small></h2>
+      <div class="console" id="console"></div>
+      <form class="linha-cmd" id="fCmd"><input id="iCmd" placeholder="help, status, cal show…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" type="submit">Enviar</button></form>
+    </div>
+    <button class="btn largo" id="bDesc">Desconectar</button>
+  </section>
+</main>
+
+<dialog id="dlg"><h3 id="dlgTit"></h3><p id="dlgTxt"></p>
+  <div class="dlg-acoes"><button class="btn" id="dlgNao">Cancelar</button><button class="btn pri" id="dlgSim">Confirmar</button></div></dialog>
+
+<script>
+"use strict";
+const SVC="a1b2c3d4-e5f6-7890-abcd-ef1234567890", SENS="a1b2c3d4-e5f6-7890-abcd-ef1234567891", CMD="a1b2c3d4-e5f6-7890-abcd-ef1234567892";
+const $=id=>document.getElementById(id), txt=(id,v)=>{$(id).textContent=v};
+const num=(v,d=1)=>v==null||isNaN(v)?"—":Number(v).toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const SEL={erro:["erro","!"],aviso:["aviso","!"],info:["info","i"],ok:["ok","✓"]};
+
+// estado vindo da placa (JSON do sensor + linhas das respostas)
+const S={l:null,t:0,hist:[],versao:null,particao:null,wifiSsid:null,wifiSenha:null,wifiTeste:null,url:null,
+         ota:null,otaMsg:null,otaSev:null,calPend:false};
+let dev=null, cSens=null, cCmd=null, conectado=false, reconectarAte=0, fila=Promise.resolve();
+
+/* ---------- tema, abas, avisos ---------- */
+try{const t=localStorage.getItem("tema");if(t)document.documentElement.dataset.tema=t}catch(e){}
+$("bTema").onclick=()=>{const r=document.documentElement;r.dataset.tema=r.dataset.tema==="claro"?"escuro":"claro";try{localStorage.setItem("tema",r.dataset.tema)}catch(e){}};
+let aba="leitura";
+function abre(a){aba=a;document.querySelectorAll(".abas button").forEach(b=>b.setAttribute("aria-selected",b.dataset.aba===a));mostraSecoes()}
+document.querySelectorAll(".abas button").forEach(b=>b.onclick=()=>abre(b.dataset.aba));
+function mostraSecoes(){$("desconectado").hidden=conectado;document.querySelectorAll("[data-requer]").forEach(s=>s.hidden=!conectado||s.id!=="aba-"+aba)}
+function aviso(tit,det,sev="erro"){const f=$("aviso");f.hidden=false;f.className="faixa "+sev;$("avisoSelo").className="selo "+SEL[sev][0];txt("avisoSelo",SEL[sev][1]);txt("avisoTit",tit);txt("avisoTxt",det||"")}
+$("avisoX").onclick=()=>$("aviso").hidden=true;
+function confirma(t,d){return new Promise(ok=>{txt("dlgTit",t);txt("dlgTxt",d);const g=$("dlg");$("dlgSim").onclick=()=>{g.close();ok(true)};$("dlgNao").onclick=()=>{g.close();ok(false)};g.showModal()})}
+
+/* ---------- Bluetooth ---------- */
+if(!navigator.bluetooth){
+  $("bConectar").disabled=true;
+  txt("dicaInicio","Este navegador não tem Bluetooth Web. Use o Chrome no Android (ou o app Bluefy no iPhone).");
+}
+$("bConectar").onclick=async()=>{
+  try{dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}],optionalServices:[SVC]});
+      dev.addEventListener("gattserverdisconnected",aoDesconectar);await liga()}
+  catch(e){if(e.name!=="NotFoundError")aviso("Não conectou",e.message)}};
+$("bDesc").onclick=()=>{reconectarAte=0;dev&&dev.gatt.connected&&dev.gatt.disconnect()};
+
+async function liga(){
+  status("Conectando…","aviso");
+  const g=await dev.gatt.connect();
+  const svc=await g.getPrimaryService(SVC);
+  cSens=await svc.getCharacteristic(SENS);cCmd=await svc.getCharacteristic(CMD);
+  cSens.addEventListener("characteristicvaluechanged",ev=>sensor(ev.target.value));
+  cCmd.addEventListener("characteristicvaluechanged",ev=>resposta(ev.target.value));
+  await cSens.startNotifications();await cCmd.startNotifications();
+  conectado=true;reconectarAte=0;$("aviso").hidden=true;
+  status("Conectado","ok");log("m","conectado a "+(dev.name||"sensor"));mostraSecoes();mostra();
+  for(const c of ["versao","wifi","ota url","ota resultado"])envia(c);
+}
+function aoDesconectar(){
+  conectado=false;cSens=cCmd=null;mostraSecoes();log("m","desconectado");
+  if(Date.now()<reconectarAte){status("Reconectando…","aviso");setTimeout(tentaReconectar,4000)}
+  else status("Desconectado","erro");
+}
+async function tentaReconectar(){
+  if(conectado||!dev)return;
+  try{await liga()}catch(e){if(Date.now()<reconectarAte)setTimeout(tentaReconectar,4000);else{status("Desconectado","erro");aviso("A placa não voltou","Toque em Conectar quando ela estiver ligada.","aviso")}}
+}
+function status(t,c){txt("pTxt",t);$("pPonto").className="ponto "+c}
+
+// uma escrita por vez; a placa le o comando entre medições
+function envia(c){
+  fila=fila.then(async()=>{if(!cCmd)return;log("tx",c.startsWith("wifi senha")?"wifi senha ••••••":c);
+    await cCmd.writeValue(new TextEncoder().encode(c));await new Promise(r=>setTimeout(r,450))})
+  .catch(e=>{log("er","falha ao enviar: "+e.message)});
+  return fila;
+}
+
+/* ---------- dados que chegam ---------- */
+const dec=new TextDecoder();let resto="";
+function sensor(v){
+  try{const j=JSON.parse(dec.decode(v));S.l=j;S.t=Date.now();if(j.fw)S.versao=j.fw;
+    S.hist.push(j.f===0?null:j.m);if(S.hist.length>120)S.hist.shift();mostra()}catch(e){}
+}
+const decCmd=new TextDecoder();
+function resposta(v){
+  resto+=decCmd.decode(v,{stream:true});
+  let i;while((i=resto.indexOf("\n"))>=0){const l=resto.slice(0,i).replace(/\r$/,"");resto=resto.slice(i+1);if(l.trim())linha(l)}
+}
+function linha(s){
+  log(/ERRO/.test(s)?"er":"rx",s);let m;
+  if(m=s.match(/Versao (\S+)\s+produto (\S+)\s+particao (\S+)/)){S.versao=m[1];S.particao=m[3]}
+  if(m=s.match(/WiFi: rede '(.*)', senha (gravada|vazia)/)){S.wifiSsid=m[1];S.wifiSenha=m[2]==="gravada"}
+  if(m=s.match(/OK: rede '(.*)' gravada/))S.wifiSsid=m[1];
+  if(/OK: senha gravada/.test(s))S.wifiSenha=!/\(0 /.test(s);
+  if(m=s.match(/WiFi: conectado, IP (\S+), sinal (-?\d+) dBm/))S.wifiTeste=m[1]+" · "+m[2]+" dBm";
+  if(m=s.match(/OTA: endereco (\S+)/))S.url=m[1]==="(nenhum)"?"":m[1];
+  if(m=s.match(/OK: endereco = (\S+)/))S.url=m[1];
+  if(m=s.match(/OTA resultado: OTA: concluido, versao (\S+)/))ota("Atualizado para a versão "+m[1],"ok");
+  if(m=s.match(/OTA resultado: (ERRO.*)/))ota(m[1].replace(/^ERRO( OTA)?:\s*/,""),"erro");
+  if(m=s.match(/OTA: instalada (\S+), disponivel (\S+) \((\d+) bytes\) -> (.*)/)){const nova=/NOVA/.test(m[4]);
+    S.ota={inst:m[1],disp:m[2],tam:+m[3],nova};ota(nova?"Versão "+m[2]+" disponível":"Já está na versão mais nova ("+m[2]+")",nova?"info":"ok")}
+  if(/^ERRO OTA:/.test(s)||(/^ERRO:/.test(s)&&/WiFi|rede|DNS/.test(s)))ota(s.replace(/^ERRO( OTA)?:\s*/,""),"erro");
+  if(/^OTA: Bluetooth desligando/.test(s)){reconectarAte=Date.now()+180000;ota("A placa desligou o Bluetooth para usar a internet. Aguarde, a página reconecta sozinha.","info")}
+  if(/OK: Ponto (umido|seco) calibrado|Calibracao definida/.test(s))S.calPend=true;
+  if(/OK: Configuracao e calibracao (salvas|carregadas)/.test(s))S.calPend=false;
+  mostra();
+}
+function ota(m,sev){S.otaMsg=m;S.otaSev=sev}
+
+/* ---------- tela ---------- */
+function mostra(){
+  const l=S.l,velho=!l||Date.now()-S.t>Math.max(6000,((l&&l.gate)||1000)*4),semSinal=l&&l.f===0;
+  txt("subId",[S.versao?"fw "+S.versao:null,dev&&dev.name].filter(Boolean).join(" · ")||"não conectado");
+  $("vUmid").firstChild.nodeValue=l&&!semSinal?num(l.m):"—";$("mUmid").style.width=(l&&!semSinal?l.m:0)+"%";
+  $("vFreq").firstChild.nodeValue=l?num(l.f,2):"—";
+  ["vUmid","vFreq"].forEach(id=>$(id).classList.toggle("velho",velho));
+  txt("idade",l?(velho?"sem dado novo":"agora"):"");
+  txt("vEstado",!l?"—":l.on?"Ativa":"Parada");txt("bMedir",l&&!l.on?"Iniciar medição":"Parar medição");
+  txt("vMin",l?num(l.min)+" %":"—");txt("vMax",l?num(l.max)+" %":"—");txt("vMed",l?num(l.avg)+" %":"—");txt("vN",l?l.n.toLocaleString("pt-BR"):"—");
+  if(conectado&&semSinal&&!S.avisou0Hz&&(S.avisou0Hz=true))aviso("Sem sinal do oscilador (0 Hz)","O 555 não está ligado ou não oscila. A umidade não é real.","aviso");
+  // calibração
+  txt("cW",l?num(l.w,2)+" Hz":"—");txt("cD",l?num(l.d,2)+" Hz":"—");txt("cAgora",l?num(l.f,2)+" Hz":"—");txt("cGate",l?l.gate+" ms":"—");
+  txt("calPend",S.calPend?"não salva":"");$("calPend").className=S.calPend?"pend":"";
+  txt("calEstado",S.calPend?"Alteração só na memória: salve para manter depois de reiniciar.":"A calibração em uso é a gravada na placa.");
+  if(l)for(const [id,v] of [["iW",l.w],["iD",l.d],["iGate",l.gate]])if(document.activeElement!==$(id)&&$(id).dataset.v!=String(v)){$(id).value=v;$(id).dataset.v=v}
+  // atualização
+  txt("fVer",S.versao||"—");txt("fPart",S.particao||"—");
+  txt("wSsid",S.wifiSsid==null?"—":(S.wifiSsid||"nenhum"));txt("wSenha",S.wifiSenha==null?"—":(S.wifiSenha?"gravada":"vazia"));txt("wTeste",S.wifiTeste||"—");
+  if(document.activeElement!==$("iUrl")&&S.url!=null&&$("iUrl").dataset.v!==S.url){$("iUrl").value=S.url;$("iUrl").dataset.v=S.url}
+  $("otaRes").hidden=!S.otaMsg;if(S.otaMsg){$("otaSelo").className="selo "+SEL[S.otaSev][0];txt("otaSelo",SEL[S.otaSev][1]);txt("otaTxt",S.otaMsg)}
+  $("bOtaAtu").disabled=!(S.ota&&S.ota.nova);
+  spark();
+}
+function spark(){
+  const h=S.hist,g=$("spark");txt("legSpark",h.length?h.length+" leituras":"");
+  let d="",pen=false;h.forEach((v,i)=>{if(v==null){pen=false;return}const x=i/119*300,y=88-v/100*86;d+=(pen?"L":"M")+x.toFixed(1)+","+y.toFixed(1);pen=true});
+  g.innerHTML=[25,50,75].map(p=>`<line x1="0" x2="300" y1="${88-p/100*86}" y2="${88-p/100*86}" stroke="var(--grade)" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join("")
+   +`<path d="${d}" fill="none" stroke="var(--serie)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
+}
+setInterval(()=>{if(conectado)mostra()},2000);
+
+/* ---------- console ---------- */
+function log(tipo,s){const c=$("console"),fim=c.scrollTop+c.clientHeight>=c.scrollHeight-8,d=document.createElement("div");
+  d.className=tipo;d.textContent=new Date().toLocaleTimeString("pt-BR")+"  "+(tipo==="tx"?"> ":"")+s;c.appendChild(d);
+  while(c.childNodes.length>600)c.removeChild(c.firstChild);if(fim)c.scrollTop=c.scrollHeight}
+$("fCmd").onsubmit=ev=>{ev.preventDefault();const c=$("iCmd").value.trim();if(c){envia(c);$("iCmd").value=""}};
+
+/* ---------- ações ---------- */
+$("bMedir").onclick=()=>envia(S.l&&!S.l.on?"start":"stop");
+$("bZerar").onclick=async()=>{if(await confirma("Zerar estatísticas?","Mínima, máxima, média e histórico da placa voltam a zero."))envia("reset")};
+$("bCapW").onclick=async()=>{const f=S.l&&S.l.f;if(!f){aviso("Sem leitura","Aguarde uma frequência válida.","aviso");return}
+  if(await confirma("Capturar ponto úmido",num(f,2)+" Hz passa a valer 100 %. Depois toque em Salvar."))envia("cal wet")};
+$("bCapD").onclick=async()=>{const f=S.l&&S.l.f;if(!f){aviso("Sem leitura","Aguarde uma frequência válida.","aviso");return}
+  if(await confirma("Capturar ponto seco",num(f,2)+" Hz passa a valer 0 %. Depois toque em Salvar."))envia("cal dry")};
+$("bAplCal").onclick=()=>{const w=parseFloat($("iW").value),d=parseFloat($("iD").value);
+  if(!(w>0&&d>w)){aviso("Valores inválidos","Seco deve ser maior que úmido, ambos maiores que zero.","aviso");return}envia("cal set "+w+" "+d)};
+$("bAplGate").onclick=()=>{const g=parseInt($("iGate").value);if(!(g>=10&&g<=5000)){aviso("Gate inválido","Use de 10 a 5000 ms.","aviso");return}envia("gate "+g)};
+$("bSalvar").onclick=()=>envia("save");
+$("bCarregar").onclick=()=>envia("load");
+$("bOlho").onclick=()=>{const i=$("iSenha");i.type=i.type==="password"?"text":"password"};
+$("bWifi").onclick=async()=>{const s=$("iSsid").value.trim();if(!s){aviso("Informe o SSID","","aviso");return}
+  await envia("wifi ssid "+s);await envia("wifi senha "+$("iSenha").value);$("iSenha").value="";envia("wifi")};
+$("bWifiTeste").onclick=()=>{ota("Testando Wi-Fi (até 30 s)…","info");mostra();envia("wifi teste")};
+$("bUrl").onclick=()=>{const u=$("iUrl").value.trim();if(!/^https:\/\/\S+$/.test(u)){aviso("Endereço inválido","Deve começar com https://","aviso");return}envia("ota url "+u)};
+$("bOtaCons").onclick=()=>{ota("Procurando versão… a placa desliga o Bluetooth e reinicia; aguarde a reconexão.","info");reconectarAte=Date.now()+180000;mostra();envia("ota consulta")};
+$("bOtaAtu").onclick=async()=>{const o=S.ota;if(!o)return;
+  if(await confirma("Atualizar para "+o.disp+"?","A placa baixa "+Math.round(o.tam/1024)+" KB pelo Wi-Fi, confere e reinicia (cerca de 1 a 2 min). Calibração e Wi-Fi são mantidos. Se falhar, continua na "+o.inst+"."))
+  {ota("Atualizando… a página reconecta quando a placa voltar.","info");S.ota=null;reconectarAte=Date.now()+240000;mostra();envia("ota atualiza")}};
+mostraSecoes();
+</script>
+</body>
+</html>

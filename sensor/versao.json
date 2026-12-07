@@ -1,7 +1,7 @@
 {
  "produto": "SENSOR-UMIDADE-555",
- "versao": "1.1.1",
- "arquivo": "umidade-1.1.1.bin",
- "tamanho": 1833600,
- "sha256": "5c86809c752fd26eeba8636e08d6448ac166d6808492c9748289f1fff9c2308b"
+ "versao": "1.1.2",
+ "arquivo": "umidade-1.1.2.bin",
+ "tamanho": 1834528,
+ "sha256": "a4ff823f3231bb468f6ab2e9589fd0f94accfdea92b1707eaff92a51e12a957f"
 }
